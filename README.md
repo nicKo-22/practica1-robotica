@@ -190,14 +190,3 @@ La velocidad se estima mediante la diferencia entre posiciones consecutivas divi
 Por defecto, solo se guardan y publican muestras si alguna articulación supera los `0.001 rad/s`. El parámetro ROS `umbral_velocidad` permite ajustar este valor y `ingesta_inteligente:=false` desactiva el filtro. El mensaje `practica_1_interfaces/msg/DatosCinematicos` contiene la trayectoria y las listas de articulaciones, posiciones, velocidades y aceleraciones; los valores del mismo índice corresponden a la misma articulación.
 
 La trayectoria articular fija un objetivo con MoveIt, la lineal usa interpolación cartesiana y la circular aproxima una circunferencia en el plano XY con 64 segmentos, manteniendo la orientación.
-
-## Problemas frecuentes
-
-- **Docker no está en ejecución:** abre Docker Desktop o inicia el servicio Docker en Linux y espera a que esté listo.
-- **Permiso denegado al usar Docker en Linux:** configura el acceso de tu usuario al servicio Docker y vuelve a iniciar sesión. Si falla la escritura en `ros_workspace`, comprueba los permisos de esa carpeta en el anfitrión; el usuario del contenedor tiene UID 1000.
-- **La página del escritorio no carga:** espera unos segundos y vuelve a abrir [localhost:6081](http://localhost:6081). Comprueba también que el puerto 6081 no esté ocupado.
-- **No se encuentra `practica_1` o su interfaz:** ejecuta el comando `compilar` del paso 2, abre una nueva terminal del contenedor y vuelve a ejecutar los dos comandos `source` del paso 4.
-- **MoveIt no responde o no se reciben articulaciones:** comprueba que la simulación siga ejecutándose y que haya terminado de arrancar antes de iniciar la práctica.
-- **Un movimiento falla o un CSV está incompleto:** revisa el error de la terminal y vuelve a ejecutar la práctica con la simulación activa. Los desplazamientos se definen en `Parte1_Tarea2.py`.
-
-El repositorio incluye también lanzadores para robots reales y escenas con dos robots, pero esta práctica está preparada para la simulación individual descrita arriba.
