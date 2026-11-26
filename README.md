@@ -4,6 +4,17 @@ Esta práctica utiliza ROS 2 Jazzy y MoveIt 2 para mover un robot UR3e **en simu
 
 El entorno se ejecuta en Docker y el simulador se visualiza en el navegador mediante un escritorio remoto. No es necesario instalar ROS 2 directamente en el equipo.
 
+## Colaboradores y reparto del trabajo
+
+Según el historial de commits del repositorio, las principales aportaciones son:
+
+| Colaborador | Trabajo realizado |
+| --- | --- |
+| [aitordelaosa](https://github.com/aitordelaosa) | Suscriptor de los estados articulares (parte 1, tarea 1); publicación del mensaje personalizado y filtro de movimiento (parte 2, retos 1 y 2); creación de las interfaces y del programa principal que conecta las tareas. |
+| [nicKo-22](https://github.com/nicKo-22) | Preparación inicial del proyecto y del paquete; trayectorias del robot (parte 1, tarea 2); cálculo y registro de datos cinemáticos (parte 1, tarea 3); pruebas del registro y ajustes del paquete de ejemplos `pruebas`. |
+
+Este reparto resume las contribuciones registradas en Git y no excluye la revisión o el trabajo conjunto.
+
 ## Requisitos
 
 - Git, para clonar el repositorio.
@@ -103,7 +114,7 @@ ros2 run practica_1 practica
 
 La ruta `/home/laboratorio/ros_workspace` pertenece al contenedor y corresponde a la carpeta `ros_workspace` del repositorio en tu equipo. La activación con `source` se realiza en cada terminal del contenedor donde quieras usar los paquetes del espacio de trabajo.
 
-El programa mueve el robot a la posición inicial sin guardar muestras y después ejecuta y registra las tres trayectorias. La terminal informa del progreso y, al finalizar, de la ruta de los datos. Si la planificación o la ejecución falla, el programa se detiene y los CSV ya creados pueden quedar vacíos o incompletos.
+El programa muestra la ruta de los datos, mueve el robot a la posición inicial sin guardar muestras y después ejecuta y registra las tres trayectorias. La terminal informa del progreso. Si la planificación o la ejecución falla, el programa se detiene y los CSV ya creados pueden quedar vacíos o incompletos.
 
 ## 5. Consultar los resultados
 
@@ -116,7 +127,7 @@ ros_workspace/datos_practica_1/<fecha_hora>/
 └── circular.csv
 ```
 
-Puedes acceder a esa carpeta directamente desde el explorador de archivos de tu equipo, dentro del repositorio. Cada fila del CSV corresponde a una articulación y contiene segundos, nanosegundos, nombre, posición en radianes, velocidad en rad/s y aceleración en rad/s². Las muestras sin movimiento se filtran; un valor `nan` indica que todavía no se ha podido calcular una derivada.
+Puedes acceder a esa carpeta directamente desde el explorador de archivos de tu equipo, dentro del repositorio. Cada fila del CSV corresponde a una articulación y contiene la marca temporal, el tiempo relativo, la trayectoria, el nombre de la articulación, su posición en radianes, velocidad en rad/s y aceleración en rad/s². Las velocidades y aceleraciones se calculan a partir de las posiciones. Por defecto se filtran las muestras sin movimiento; un valor `nan` indica que todavía no se ha podido calcular una derivada.
 
 Para indicar otro directorio de salida, ejecuta dentro del contenedor:
 
@@ -164,10 +175,21 @@ Los datos guardados en `ros_workspace` permanecen en el equipo anfitrión. Para 
         │   ├── practica_1/           # Nodo, trayectorias y registro
         │   └── practica_1_interfaces/  # Mensaje DatosCinematicos
         ├── launcher_robots_lab_robotica/ # Lanzadores y configuración del robot
+        ├── pruebas/                 # Clases básicas de control y comunicación
         └── rg2_driver/              # Controlador de la pinza
 ```
 
-Dentro de `practica_1/practica_1/`, `tarea_1_suscriptor.py` recibe `/joint_states`, `tarea_2_trayectorias.py` define los movimientos y `tarea_3_procesamiento.py` calcula y guarda los datos. [La documentación de la práctica](ros_workspace/src/PRACTICA1/practica_1/README.md) explica el procesamiento y el mensaje personalizado con más detalle.
+Dentro de `practica_1/practica_1/`, `Parte1_Tarea1.py` recibe `/joint_states`, `Parte1_Tarea2.py` define los movimientos y `Parte1_Tarea3.py` calcula y guarda los datos. Los archivos `Parte2_Tarea1.py` y `Parte2_Tarea2.py` implementan la publicación y el filtro de movimiento.
+
+## Funcionamiento de la práctica
+
+El suscriptor ordena las seis articulaciones por nombre y utiliza la marca de tiempo de `/joint_states`; si esta es cero, usa el reloj del nodo. Se descartan las marcas repetidas o anteriores a la última muestra. Para cada trayectoria se reinicia el cálculo y se abre un CSV diferente.
+
+La velocidad se estima mediante la diferencia entre posiciones consecutivas dividida por el tiempo transcurrido; la aceleración se calcula de la misma forma a partir de las velocidades. Las primeras derivadas pueden aparecer como `nan` y la diferenciación numérica puede amplificar el ruido.
+
+Por defecto, solo se guardan y publican muestras si alguna articulación supera los `0.001 rad/s`. El parámetro ROS `umbral_velocidad` permite ajustar este valor y `ingesta_inteligente:=false` desactiva el filtro. El mensaje `practica_1_interfaces/msg/DatosCinematicos` contiene la trayectoria y las listas de articulaciones, posiciones, velocidades y aceleraciones; los valores del mismo índice corresponden a la misma articulación.
+
+La trayectoria articular fija un objetivo con MoveIt, la lineal usa interpolación cartesiana y la circular aproxima una circunferencia en el plano XY con 64 segmentos, manteniendo la orientación.
 
 ## Problemas frecuentes
 
@@ -176,6 +198,6 @@ Dentro de `practica_1/practica_1/`, `tarea_1_suscriptor.py` recibe `/joint_state
 - **La página del escritorio no carga:** espera unos segundos y vuelve a abrir [localhost:6081](http://localhost:6081). Comprueba también que el puerto 6081 no esté ocupado.
 - **No se encuentra `practica_1` o su interfaz:** ejecuta el comando `compilar` del paso 2, abre una nueva terminal del contenedor y vuelve a ejecutar los dos comandos `source` del paso 4.
 - **MoveIt no responde o no se reciben articulaciones:** comprueba que la simulación siga ejecutándose y que haya terminado de arrancar antes de iniciar la práctica.
-- **Un movimiento falla o un CSV está incompleto:** revisa el error de la terminal y vuelve a ejecutar la práctica con la simulación activa. Los desplazamientos se definen en `tarea_2_trayectorias.py` y `configuracion.py`.
+- **Un movimiento falla o un CSV está incompleto:** revisa el error de la terminal y vuelve a ejecutar la práctica con la simulación activa. Los desplazamientos se definen en `Parte1_Tarea2.py`.
 
 El repositorio incluye también lanzadores para robots reales y escenas con dos robots, pero esta práctica está preparada para la simulación individual descrita arriba.
